@@ -820,6 +820,9 @@
 
     /* 13/10/2026: o fluxo so aparece se a loja ligou no dashboard (config.geral.ativo === true; ausente = desligado). */
     function plcFluxoLigado(){if(window.PL_LENTES_PREVIEW)return true;var c=PLLC.cfgAtual();return !!(c&&c.geral&&c.geral.ativo===true);}
-    function insertButtons(){if(!plcFluxoLigado())return false;var form=getProductForm(),buy=form&&form.querySelector('.js-addtocart,.btn-add-to-cart,[data-component="product.add-to-cart"]');if(!buy||form.querySelector('.plc-lens-btn'))return !!buy;var b=document.createElement('button');b.type='button';b.className='plc-lens-btn';b.textContent='Escolher lentes de grau';b.addEventListener('click',function(e){e.preventDefault();open();});buy.parentNode.insertBefore(b,buy.nextSibling);return true;}
+    // 03/11/2026 (Lucas): com o fluxo de lentes na página, o Comprar do tema vira "Comprar somente armação".
+    // O tema troca o value na troca de variante (Comprar/Sem estoque): o observer reaplica só quando volta a ser "Comprar".
+    function plcRotulaComprar(btn){var T='Comprar somente armação';var ap=function(){var v=(btn.value!=null&&btn.tagName==='INPUT')?btn.value:btn.textContent;if(/^\s*comprar\s*$/i.test(v||'')){if(btn.tagName==='INPUT')btn.value=T;else btn.textContent=T;}};ap();if(!btn.__plcObs&&window.MutationObserver){btn.__plcObs=new MutationObserver(ap);btn.__plcObs.observe(btn,{attributes:true,attributeFilter:['value'],childList:true,characterData:true,subtree:true});}}
+    function insertButtons(){if(!plcFluxoLigado())return false;var form=getProductForm(),buy=form&&form.querySelector('.js-addtocart,.btn-add-to-cart,[data-component="product.add-to-cart"]');if(buy)plcRotulaComprar(buy);if(!buy||form.querySelector('.plc-lens-btn'))return !!buy;var b=document.createElement('button');b.type='button';b.className='plc-lens-btn';b.textContent='Escolher lentes de grau';b.addEventListener('click',function(e){e.preventDefault();open();});buy.parentNode.insertBefore(b,buy.nextSibling);return true;}
     if(!insertButtons()){var attempts=0,timer=setInterval(function(){if(insertButtons()||++attempts>30)clearInterval(timer);},300);}
 })();
