@@ -2385,9 +2385,10 @@ const fd = new FormData();
             '.pl-rl-wa svg { width: 18px; height: 18px; flex-shrink: 0; }' +
             '.pl-rl-retry { margin-top: 10px !important; }' +
             /* os 3 botões SEMPRE no mesmo formato (só a cor muda) */
-            '#q-btn-buy-now.pl-rl-buy, #pl-rl-wa.pl-rl-wa, .pl-rl-retry { display: flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important; width: 100% !important; min-height: 50px !important; height: auto !important; padding: 12px 16px !important; box-sizing: border-box !important; border-radius: 50px !important; font-family: inherit !important; font-size: 15px !important; font-weight: 600 !important; line-height: 1.2 !important; text-transform: none !important; letter-spacing: 0 !important; text-decoration: none !important; box-shadow: none !important; }' +
+            '#q-btn-buy-now.pl-rl-buy, #pl-rl-wa.pl-rl-wa, #pl-rl-lens.pl-rl-lens, .pl-rl-retry { display: flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important; width: 100% !important; min-height: 50px !important; height: auto !important; padding: 12px 16px !important; box-sizing: border-box !important; border-radius: 50px !important; font-family: inherit !important; font-size: 15px !important; font-weight: 600 !important; line-height: 1.2 !important; text-transform: none !important; letter-spacing: 0 !important; text-decoration: none !important; box-shadow: none !important; }' +
             '.pl-rl-retry { background: #fff !important; color: var(--c-ink, #111) !important; border: 1.5px solid var(--c-line, #d9d9d9) !important; }' +
             '#q-btn-buy-now.pl-rl-buy, #pl-rl-wa.pl-rl-wa { border: 0 !important; }' +
+            '#pl-rl-lens.pl-rl-lens { margin-top: 10px !important; background: #fff !important; color: var(--c-ink, #111) !important; border: 1.5px solid var(--c-ink, #111) !important; cursor: pointer; }' +
             '.pl-rl-retry i { font-size: 17px; }';
         document.head.appendChild(s);
     }
@@ -2491,6 +2492,16 @@ const fd = new FormData();
         col.insertBefore(b, info2 ? info2.nextSibling : col.firstChild);
         var back = $('q-btn-back'); if (back) back.style.setProperty('display', 'none', 'important');
     }
+    var SO_ARMACAO = '#product_form input.js-addtocart:not([disabled])';
+    function lensBtn() { var b = document.querySelector('#product_form .plc-lens-btn'); return b && !b.disabled ? b : null; }
+    function buyWithLens() {
+        var nb = lensBtn(); if (!nb) return;
+        try { fetch('https://n8n.segredosdodrop.com/webhook/pl-provador-buy-click', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: ((document.querySelector('#q-phone, #q-modal-ia input[type=tel]') || {}).value || ''), origin: location.origin, produto: pageName() }) }).catch(function () {}); } catch (e) {}
+        var x = document.querySelector('#q-close-btn, #q-modal-ia .q-close-ia, #q-modal-ia .q-close');
+        try { if (x) x.click(); } catch (e) {}
+        var m = $('q-modal-ia'); if (m && getComputedStyle(m).display !== 'none') m.style.display = 'none';
+        setTimeout(function () { try { nb.click(); } catch (e) {} }, 200);
+    }
     function apply() {
         var col = $('q-result-actions-col'), img = $('q-final-view-img');
         if (!col || !img || !img.getAttribute('src')) return;
@@ -2523,8 +2534,22 @@ const fd = new FormData();
         // ── botões
         if (!buy) return;
         buy.classList.add('pl-rl-buy');
-        if (/^\s*comprar\b/i.test(buy.textContent || '') && !buy.querySelector('*')) buy.textContent = 'Comprar';
-        var anchor = buy;
+        // 15/12/2026 (Lucas): com o fluxo de lentes na página, o resultado mostra 2 botões: só a armação / com lentes de grau.
+        var lensPg = lensBtn(), frameBtn = document.querySelector(SO_ARMACAO), dois = !!(lensPg && frameBtn);
+        window.PL_COMPRAR_SELETOR = dois ? SO_ARMACAO : null;   // pl-comprar.js: "Comprar" clica no comprar da página, não nas lentes
+        var rotulo = !dois ? 'Comprar' : /[óo]culos de sol/i.test(pageName().normalize('NFC')) ? 'Comprar óculos de sol' : 'Comprar só a armação';
+        if (/^\s*comprar\b/i.test(buy.textContent || '') && !buy.querySelector('*') && buy.textContent !== rotulo) buy.textContent = rotulo;
+        var anchor = buy, lens = $('pl-rl-lens');
+        if (dois) {
+            if (!lens) {
+                lens = document.createElement('button'); lens.type = 'button'; lens.id = 'pl-rl-lens'; lens.className = 'pl-rl-lens';
+                lens.textContent = 'Comprar com lentes de grau';
+                lens.onclick = buyWithLens;
+            }
+            if (buy.nextSibling !== lens) buy.parentNode.insertBefore(lens, buy.nextSibling);
+            lens.style.setProperty('display', vis(buy) ? 'flex' : 'none', 'important');
+            anchor = lens;
+        } else if (lens) lens.remove();
         if (PL_WA && PL_WA.length >= 12 && vis(buy)) {
             var or = $('pl-rl-or'), wa = $('pl-rl-wa');
             if (!or) { or = document.createElement('div'); or.id = 'pl-rl-or'; or.className = 'pl-rl-or'; or.textContent = 'ou'; }
@@ -2542,7 +2567,7 @@ const fd = new FormData();
                     window.open('https://wa.me/' + PL_WA + '?text=' + encodeURIComponent(msg), '_blank');
                 };
             }
-            if (buy.nextSibling !== or) buy.parentNode.insertBefore(or, buy.nextSibling);
+            if (anchor.nextSibling !== or) anchor.parentNode.insertBefore(or, anchor.nextSibling);
             if (or.nextSibling !== wa) or.parentNode.insertBefore(wa, or.nextSibling);
             anchor = wa;
         }
